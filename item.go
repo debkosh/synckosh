@@ -77,13 +77,9 @@ func (it *Item) UnmarshalJSON(b []byte) error {
 			}
 		}
 	}
-	for _, k := range []string{"public", "private"} {
+	for k, dst := range map[string]*json.RawMessage{"public": &v.Public, "private": &v.Private} {
 		if raw, ok := m[k]; ok && !bytes.Equal(raw, []byte("null")) {
-			if k == "public" {
-				v.Public = raw
-			} else {
-				v.Private = raw
-			}
+			*dst = raw
 		}
 	}
 	*it = v
