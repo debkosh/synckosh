@@ -104,27 +104,20 @@ func esNumber(f float64) string {
 	case -6 < n && n <= 0:
 		out = "0." + strings.Repeat("0", -n) + digits
 	default:
-		sign := "+"
-		if n-1 < 0 {
-			sign = "-"
+		sign := "+" // e is n-1, the exponent of the first digit
+		if e < 0 {
+			sign, e = "-", -e
 		}
 		out = digits[:1]
 		if k > 1 {
 			out += "." + digits[1:]
 		}
-		out += "e" + sign + strconv.Itoa(abs(n-1))
+		out += "e" + sign + strconv.Itoa(e)
 	}
 	if neg {
 		return "-" + out
 	}
 	return out
-}
-
-func abs(n int) int {
-	if n < 0 {
-		return -n
-	}
-	return n
 }
 
 // esString writes a string as JSON.stringify does: ", \ and control characters escaped, and
