@@ -22,6 +22,9 @@ const (
 	BucketPlain
 )
 
+// sealedCopies is the filter for the bucket's sealed copies of a key.
+var sealedCopies = synckosh.Filter{Collections: []string{synckosh.LibraryCollection}, Datatypes: []string{synckosh.SealedKeyDatatype}}
+
 // Look tells what a bucket holds, without a key or a passphrase.
 func Look(ctx context.Context, c *Client) (BucketState, error) {
 	p, err := c.Pull(ctx, synckosh.Filter{}, 0, 0)
@@ -31,10 +34,9 @@ func Look(ctx context.Context, c *Client) (BucketState, error) {
 	if len(p.Items) == 0 {
 		return BucketNew, nil
 	}
-	f := synckosh.Filter{Collections: []string{synckosh.LibraryCollection}, Datatypes: []string{synckosh.SealedKeyDatatype}}
 	var after uint64
 	for {
-		p, err := c.Pull(ctx, f, after, 0)
+		p, err := c.Pull(ctx, sealedCopies, after, 0)
 		if err != nil {
 			return 0, err
 		}

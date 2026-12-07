@@ -666,10 +666,9 @@ func (r *Replica) checkStore(ctx context.Context, id string) (bool, error) {
 // keyHeld says whether the bucket holds a live sealed copy of this device's key: one that opens
 // under the key, which proves a holder of the key wrote it.
 func (r *Replica) keyHeld(ctx context.Context) (bool, error) {
-	f := synckosh.Filter{Collections: []string{synckosh.LibraryCollection}, Datatypes: []string{synckosh.SealedKeyDatatype}}
 	var after uint64
 	for {
-		p, err := r.c.Pull(ctx, f, after, r.limits.PageBytes)
+		p, err := r.c.Pull(ctx, sealedCopies, after, r.limits.PageBytes)
 		if err != nil {
 			return false, err
 		}
@@ -1105,8 +1104,7 @@ func (r *Replica) fit(server synckosh.Limits) bool {
 func Join(ctx context.Context, c *Client, passphrase string) (*synckosh.DataKey, error) {
 	var after uint64
 	for {
-		p, err := c.Pull(ctx, synckosh.Filter{Collections: []string{synckosh.LibraryCollection},
-			Datatypes: []string{synckosh.SealedKeyDatatype}}, after, 0)
+		p, err := c.Pull(ctx, sealedCopies, after, 0)
 		if err != nil {
 			return nil, err
 		}
