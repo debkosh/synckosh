@@ -491,10 +491,8 @@ func (r *Replica) Cleanup(age time.Duration) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	for collection, guids := range gone {
-		if err := r.local.Remove(collection, guids...); err != nil {
-			return 0, err
-		}
+	if err := r.removeAll(gone); err != nil {
+		return 0, err
 	}
 	return n, nil
 }
@@ -753,14 +751,22 @@ func (r *Replica) keep(ch *changes, e Entry) {
 	ch.put = append(ch.put, e)
 }
 
+// removeAll removes entries, given by collection.
+func (r *Replica) removeAll(gone map[string][]string) error {
+	for collection, guids := range gone {
+		if err := r.local.Remove(collection, guids...); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func (r *Replica) apply(ch changes) error {
 	if err := r.local.Put(ch.put...); err != nil {
 		return err
 	}
-	for collection, guids := range ch.gone {
-		if err := r.local.Remove(collection, guids...); err != nil {
-			return err
-		}
+	if err := r.removeAll(ch.gone); err != nil {
+		return err
 	}
 	for _, e := range ch.put {
 		if !e.Locked && synckosh.IsDeleteBefore(e.Item) {
@@ -849,10 +855,8 @@ func (r *Replica) startOver() error {
 	if err != nil {
 		return err
 	}
-	for collection, guids := range gone {
-		if err := r.local.Remove(collection, guids...); err != nil {
-			return err
-		}
+	if err := r.removeAll(gone); err != nil {
+		return err
 	}
 	if err := r.setCursor(0); err != nil {
 		return err
