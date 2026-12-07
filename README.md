@@ -1,4 +1,9 @@
-# synckosh
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/lockup-dark.svg">
+    <img src="docs/brand/lockup.svg" alt="synckosh" height="56">
+  </picture>
+</h1>
 
 End-to-end encrypted sync for apps that keep the user's data on their devices.
 
