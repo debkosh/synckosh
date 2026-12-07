@@ -127,6 +127,11 @@ func part(raw json.RawMessage) ([]byte, error) {
 	return raw, nil
 }
 
+// pair writes two parts as the JSON array [pub, priv].
+func pair(pub, priv []byte) []byte {
+	return bytes.Join([][]byte{[]byte("["), pub, []byte(","), priv, []byte("]")}, nil)
+}
+
 func unpart(raw []byte) json.RawMessage {
 	if bytes.Equal(raw, []byte("null")) {
 		return nil
@@ -151,7 +156,7 @@ func (k *DataKey) Seal(it Item, public bool) (Item, error) {
 		if err != nil {
 			return Item{}, fmt.Errorf("%s %s: public part: %w", it.Collection, it.GUID, err)
 		}
-		plain = bytes.Join([][]byte{[]byte("["), pub, []byte(","), priv, []byte("]")}, nil)
+		plain = pair(pub, priv)
 	}
 	s, err := seal(k.key[:], plain, additional(it, public))
 	if err != nil {
@@ -436,7 +441,7 @@ func SameContent(it Item) []byte {
 	if len(priv) == 0 {
 		priv = json.RawMessage("null")
 	}
-	b, err := Canonical(bytes.Join([][]byte{[]byte("["), pub, []byte(","), priv, []byte("]")}, nil))
+	b, err := Canonical(pair(pub, priv))
 	if err != nil {
 		return nil
 	}
