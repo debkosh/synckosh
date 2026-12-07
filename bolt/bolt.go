@@ -27,29 +27,22 @@ func open(path string) (*bbolt.DB, error) {
 
 // sub returns a nested bbolt bucket, made if write is true; nil if it doesn't exist and write is false.
 func sub(tx *bbolt.Tx, write bool, names ...string) (*bbolt.Bucket, error) {
+	// parent is what a *bbolt.Tx and a *bbolt.Bucket both have, so one loop walks from either.
+	var parent interface {
+		Bucket([]byte) *bbolt.Bucket
+		CreateBucketIfNotExists([]byte) (*bbolt.Bucket, error)
+	} = tx
 	var b *bbolt.Bucket
-	for i, n := range names {
-		var next *bbolt.Bucket
-		switch {
-		case i == 0 && write:
+	for _, n := range names {
+		if write {
 			var err error
-			if next, err = tx.CreateBucketIfNotExists([]byte(n)); err != nil {
+			if b, err = parent.CreateBucketIfNotExists([]byte(n)); err != nil {
 				return nil, err
 			}
-		case i == 0:
-			next = tx.Bucket([]byte(n))
-		case write:
-			var err error
-			if next, err = b.CreateBucketIfNotExists([]byte(n)); err != nil {
-				return nil, err
-			}
-		default:
-			next = b.Bucket([]byte(n))
-		}
-		if next == nil {
+		} else if b = parent.Bucket([]byte(n)); b == nil {
 			return nil, nil
 		}
-		b = next
+		parent = b
 	}
 	return b, nil
 }
