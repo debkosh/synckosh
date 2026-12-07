@@ -2,6 +2,7 @@ package synckosh
 
 import (
 	"bytes"
+	"cmp"
 	"encoding/json"
 	"errors"
 	"regexp"
@@ -69,19 +70,12 @@ var DefaultLimits = Limits{ItemBytes: 1 << 20, PushItems: 1000, PushBytes: 16 <<
 // OrDefaults returns the limits with every zero field set to its default.
 func (l Limits) OrDefaults() Limits {
 	d := DefaultLimits
-	if l.ItemBytes == 0 {
-		l.ItemBytes = d.ItemBytes
+	return Limits{
+		ItemBytes: cmp.Or(l.ItemBytes, d.ItemBytes),
+		PushItems: cmp.Or(l.PushItems, d.PushItems),
+		PushBytes: cmp.Or(l.PushBytes, d.PushBytes),
+		PageBytes: cmp.Or(l.PageBytes, d.PageBytes),
 	}
-	if l.PushItems == 0 {
-		l.PushItems = d.PushItems
-	}
-	if l.PushBytes == 0 {
-		l.PushBytes = d.PushBytes
-	}
-	if l.PageBytes == 0 {
-		l.PageBytes = d.PageBytes
-	}
-	return l
 }
 
 // LibraryCollection is the one name the protocol keeps for itself: the collection of the
