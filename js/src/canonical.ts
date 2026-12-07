@@ -2,7 +2,7 @@
 
 import { hmac } from '@noble/hashes/hmac.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { utf8 } from './encoding.js';
+import { hex, utf8 } from './encoding.js';
 import type { Item } from './item.js';
 import type { DataKey } from './keys.js';
 
@@ -30,8 +30,6 @@ export function canonical(v: unknown): string {
 export function sameContent(it: Pick<Item, 'public' | 'private'>): Uint8Array {
   return utf8(canonical([it.public ?? null, it.private ?? null]));
 }
-
-const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 
 /**
  * identity hashes what makes two items one thing into an item's identity, for the server's index:

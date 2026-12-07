@@ -1,9 +1,7 @@
-import { random } from './encoding.js';
+import { hex, random } from './encoding.js';
 
 let lastMs = 0;
 let count = 0;
-
-const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 
 /**
  * newGUID returns a new item's guid: a UUIDv7 (RFC 9562), which sorts by when it was made.

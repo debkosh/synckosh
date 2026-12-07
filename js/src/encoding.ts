@@ -69,6 +69,9 @@ export const utf8 = (s: string): Uint8Array => encoder.encode(s);
 /** @internal */
 export const unutf8 = (b: Uint8Array): string => decoder.decode(b);
 
+/** @internal Lower-case hex of the bytes. */
+export const hex = (b: Uint8Array): string => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+
 /** @internal Cryptographically random bytes. */
 export function random(n: number): Uint8Array {
   return globalThis.crypto.getRandomValues(new Uint8Array(n));
