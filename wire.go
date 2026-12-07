@@ -149,7 +149,7 @@ func Cutoff(it Item) (collection string, before int64, err error) {
 		Collection string `json:"collection"`
 		Before     int64  `json:"before"`
 	}
-	if it.Collection != LibraryCollection || it.Datatype != DeleteBeforeDatatype {
+	if !IsDeleteBefore(it) {
 		return "", 0, errors.New("not a delete-before")
 	}
 	if json.Unmarshal(it.Public, &p) != nil || !nameRe.MatchString(p.Collection) || p.Before <= 0 {
