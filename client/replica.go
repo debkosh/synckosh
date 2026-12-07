@@ -258,9 +258,13 @@ func (r *Replica) Delete(collection, guid string) error {
 	if e.Locked {
 		return fmt.Errorf("%s %s: %w", collection, guid, ErrLocked)
 	}
-	it := e.Item
+	return r.write(deleted(e.Item))
+}
+
+// deleted is a delete of an item made here, to write.
+func deleted(it synckosh.Item) synckosh.Item {
 	it.Deleted, it.Sequence, it.DeletedAt = true, 0, 0
-	return r.write(it)
+	return it
 }
 
 // DeleteBefore deletes every item of a collection with a timestamp at or before before, on every

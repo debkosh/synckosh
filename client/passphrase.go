@@ -139,8 +139,7 @@ func (r *Replica) SetPassphrase(passphrase, label string) error {
 	out := []synckosh.Item{fresh}
 	for _, it := range its {
 		if c, _ := synckosh.ReadCopy(it); !c.BackupCode {
-			it.Deleted, it.Sequence, it.DeletedAt = true, 0, 0
-			out = append(out, it)
+			out = append(out, deleted(it))
 		}
 	}
 	return r.write(out...)
@@ -181,8 +180,7 @@ func (r *Replica) RemovePassphrase(guid string) error {
 	}
 	for _, it := range its {
 		if it.GUID == guid {
-			it.Deleted, it.Sequence, it.DeletedAt = true, 0, 0
-			return r.write(it)
+			return r.write(deleted(it))
 		}
 	}
 	return ErrNoCopy
