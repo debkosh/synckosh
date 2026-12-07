@@ -244,6 +244,19 @@ func (p sealedKey) wrapKey(passphrase string, salt []byte) []byte {
 	return argon2.IDKey([]byte(passphrase), salt, p.Time, p.MemKB, uint8(p.Par), chacha20poly1305.KeySize)
 }
 
+// unwrap opens box with a passphrase: the data key, an error from check, or ErrPassphrase.
+func (p sealedKey) unwrap(passphrase string) ([]byte, error) {
+	salt, err := p.check()
+	if err != nil {
+		return nil, err
+	}
+	raw, err := open(p.wrapKey(passphrase, salt), p.Box, []byte(p.Key))
+	if err != nil {
+		return nil, ErrPassphrase
+	}
+	return raw, nil
+}
+
 // SealedCopy seals the data key with a passphrase, as a new item for LibraryCollection with its
 // own guid. A bucket can have several, one per passphrase. The device puts it as any item: it is
 // sealed with the data key too, so the server can't alter or forge one.
@@ -365,11 +378,7 @@ func (k *DataKey) Unlocks(it Item, passphrase string) bool {
 	if it.Deleted || json.Unmarshal(it.Public, &p) != nil || p.Key != k.ID {
 		return false
 	}
-	salt, err := p.check()
-	if err != nil {
-		return false
-	}
-	raw, err := open(p.wrapKey(passphrase, salt), p.Box, []byte(p.Key))
+	raw, err := p.unwrap(passphrase)
 	return err == nil && subtle.ConstantTimeCompare(raw, k.key[:]) == 1
 }
 
@@ -386,13 +395,9 @@ func OpenSealedCopy(it Item, passphrase string) (*DataKey, error) {
 	if err := json.Unmarshal(it.Public, &p); err != nil {
 		return nil, fmt.Errorf("sealed key: %w", err)
 	}
-	salt, err := p.check()
+	raw, err := p.unwrap(passphrase)
 	if err != nil {
 		return nil, err
-	}
-	raw, err := open(p.wrapKey(passphrase, salt), p.Box, []byte(p.Key))
-	if err != nil {
-		return nil, ErrPassphrase
 	}
 	key, err := DataKeyFrom(p.Key, raw)
 	if err != nil {
