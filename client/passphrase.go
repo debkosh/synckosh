@@ -34,19 +34,32 @@ func Look(ctx context.Context, c *Client) (BucketState, error) {
 	if len(p.Items) == 0 {
 		return BucketNew, nil
 	}
+	keyed, err := findSealedCopy(ctx, c, 0, func(synckosh.Item) bool { return true })
+	if err != nil {
+		return 0, err
+	}
+	if keyed {
+		return BucketKeyed, nil
+	}
+	return BucketPlain, nil
+}
+
+// findSealedCopy pages through the bucket's live, valid sealed copies, pageBytes at a time, and
+// says whether ok holds for one of them, stopping at the first.
+func findSealedCopy(ctx context.Context, c *Client, pageBytes int, ok func(synckosh.Item) bool) (bool, error) {
 	var after uint64
 	for {
-		p, err := c.Pull(ctx, sealedCopies, after, 0)
+		p, err := c.Pull(ctx, sealedCopies, after, pageBytes)
 		if err != nil {
-			return 0, err
+			return false, err
 		}
 		for _, it := range p.Items {
-			if !it.Deleted && synckosh.Valid(it) == nil {
-				return BucketKeyed, nil
+			if !it.Deleted && synckosh.Valid(it) == nil && ok(it) {
+				return true, nil
 			}
 		}
 		if !p.More {
-			return BucketPlain, nil
+			return false, nil
 		}
 		after = p.Next
 	}

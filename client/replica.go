@@ -670,25 +670,10 @@ func (r *Replica) checkStore(ctx context.Context, id string) (bool, error) {
 // keyHeld says whether the bucket holds a live sealed copy of this device's key: one that opens
 // under the key, which proves a holder of the key wrote it.
 func (r *Replica) keyHeld(ctx context.Context) (bool, error) {
-	var after uint64
-	for {
-		p, err := r.c.Pull(ctx, sealedCopies, after, r.limits.PageBytes)
-		if err != nil {
-			return false, err
-		}
-		for _, it := range p.Items {
-			if it.Deleted || synckosh.Valid(it) != nil {
-				continue
-			}
-			if _, err := r.key.Open(it); err == nil {
-				return true, nil
-			}
-		}
-		if !p.More {
-			return false, nil
-		}
-		after = p.Next
-	}
+	return findSealedCopy(ctx, r.c, r.limits.PageBytes, func(it synckosh.Item) bool {
+		_, err := r.key.Open(it)
+		return err == nil
+	})
 }
 
 // refill marks every entry this device can open pending, to push it all back, and reads from
@@ -1106,25 +1091,22 @@ func (r *Replica) fit(server synckosh.Limits) bool {
 // in its own key store. It reads the bucket's sealed copies and takes the first that opens and
 // whose own seal checks out under the key it holds.
 func Join(ctx context.Context, c *Client, passphrase string) (*synckosh.DataKey, error) {
-	var after uint64
-	for {
-		p, err := c.Pull(ctx, sealedCopies, after, 0)
-		if err != nil {
-			return nil, err
+	var key *synckosh.DataKey
+	found, err := findSealedCopy(ctx, c, 0, func(it synckosh.Item) bool {
+		if it.Datatype != synckosh.SealedKeyDatatype {
+			return false
 		}
-		for _, it := range p.Items {
-			if it.Deleted || it.Datatype != synckosh.SealedKeyDatatype || synckosh.Valid(it) != nil {
-				continue
-			}
-			if key, err := synckosh.OpenSealedCopy(it, passphrase); err == nil {
-				return key, nil
-			}
-		}
-		if !p.More {
-			return nil, synckosh.ErrPassphrase
-		}
-		after = p.Next
+		k, err := synckosh.OpenSealedCopy(it, passphrase)
+		key = k
+		return err == nil
+	})
+	if err != nil {
+		return nil, err
 	}
+	if !found {
+		return nil, synckosh.ErrPassphrase
+	}
+	return key, nil
 }
 
 // ErrHasKey is Create's answer for a bucket that already holds items: its devices hold a key,
