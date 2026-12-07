@@ -4,7 +4,7 @@ import { identity, sameContent as contentIdentity } from './canonical.js';
 import { utf8 } from './encoding.js';
 import { copyItem, json, toWire, type Item } from './item.js';
 import { DataKey, PassphraseError, UnknownKeyError, openSealedCopy, readCopy } from './keys.js';
-import type { Entry, Local } from './local.js';
+import { copyEntry, type Entry, type Local } from './local.js';
 import {
   cutoff as cutoffOf, DeleteBeforeDatatype, deleteBeforeGUID, isDeleteBefore, LibraryCollection, orDefaults,
   RefusedIdentityTaken, RefusedTimestampAhead, SealedKeyDatatype, valid, validName,
@@ -236,7 +236,6 @@ class Changes {
 }
 
 const what = (collection: string, guid: string) => `${collection} ${guid}`;
-const copyEntry = (e: Entry): Entry => ({ ...e, item: copyItem(e.item) });
 
 /** Replica is one device's copy of a bucket. Its methods run one at a time, in the order called. */
 export class Replica {

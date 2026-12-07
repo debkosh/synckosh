@@ -34,7 +34,8 @@ export interface Local {
   setMeta(key: string, value: string | undefined): Promise<void>;
 }
 
-const copy = (e: Entry): Entry => ({ ...e, item: copyItem(e.item) });
+/** @internal A deep copy of an entry. */
+export const copyEntry = (e: Entry): Entry => ({ ...e, item: copyItem(e.item) });
 
 /** MemoryLocal is a Local in memory, for tests and for apps that keep their data elsewhere. */
 export class MemoryLocal implements Local {
@@ -43,14 +44,14 @@ export class MemoryLocal implements Local {
 
   async get(collection: string, guid: string): Promise<Entry | undefined> {
     const e = this.#items.get(collection)?.get(guid);
-    return e && copy(e);
+    return e && copyEntry(e);
   }
 
   async put(entries: Entry[]): Promise<void> {
     for (const e of entries) {
       let c = this.#items.get(e.item.collection);
       if (!c) this.#items.set(e.item.collection, (c = new Map()));
-      c.set(e.item.guid, copy(e));
+      c.set(e.item.guid, copyEntry(e));
     }
   }
 
@@ -65,7 +66,7 @@ export class MemoryLocal implements Local {
     for (const name of names) {
       const c = this.#items.get(name);
       if (!c) continue;
-      for (const guid of [...c.keys()].sort()) out.push(copy(c.get(guid)!));
+      for (const guid of [...c.keys()].sort()) out.push(copyEntry(c.get(guid)!));
     }
     return out;
   }
