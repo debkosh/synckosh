@@ -23,7 +23,7 @@ if (!key) {
 }
 const r = await Replica.open({ client, local: new MemoryLocal(), key }); // or your own Local
 await r.put({ collection: 'bookmarks', datatype: 'bookmark', guid: newGUID(), public: { order: 'V' }, private: { title: 'Go', url: 'https://go.dev/' } });
-await r.sync(); // throws RefusedError or RejectedError for what didn't sync: the rest did
+const changed = await r.sync(); // the collections to show again; throws RefusedError or RejectedError for what didn't sync: the rest did
 const bookmarks = await r.items('bookmarks');
 ```
 

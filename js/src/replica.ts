@@ -121,10 +121,11 @@ export interface Refused {
 
 /**
  * RefusedError is what sync throws when the server refused some items. Everything else was
- * synced. When the code is RefusedTimestampAhead, this device's clock is wrong, by `aheadMs`.
+ * synced, and `changed` says which collections that changed, as sync returns them. When the code
+ * is RefusedTimestampAhead, this device's clock is wrong, by `aheadMs`.
  */
 export class RefusedError extends Error {
-  constructor(readonly items: Refused[], readonly aheadMs: number) {
+  constructor(readonly items: Refused[], readonly aheadMs: number, readonly changed: Set<string> = new Set()) {
     const ahead = items.some((it) => it.code === RefusedTimestampAhead);
     super(ahead
       ? `sync: the server refused ${items.length} items: this device's clock is ${Math.round(aheadMs / 60000)} minutes ahead of the server's`
@@ -140,9 +141,12 @@ export interface Rejected {
   error: string;
 }
 
-/** RejectedError is what sync throws when it rejected items from the server. Everything else was synced. */
+/**
+ * RejectedError is what sync throws when it rejected items from the server. Everything else was
+ * synced, and `changed` says which collections that changed, as sync returns them.
+ */
 export class RejectedError extends Error {
-  constructor(readonly items: Rejected[]) {
+  constructor(readonly items: Rejected[], readonly changed: Set<string> = new Set()) {
     super(`sync: rejected ${items.length} items from the server: ${items[0].collection} ${items[0].guid}: ${items[0].error}`);
     this.name = 'RejectedError';
   }
@@ -215,10 +219,10 @@ class Report {
   reject(it: Item, err: unknown) {
     this.rejected.push({ collection: it.collection, guid: it.guid, error: (err as Error).message ?? String(err) });
   }
-  error(): Error | undefined {
+  error(changed: Set<string>): Error | undefined {
     const errs: Error[] = [];
-    if (this.refused.length) errs.push(new RefusedError(this.refused, this.ahead));
-    if (this.rejected.length) errs.push(new RejectedError(this.rejected));
+    if (this.refused.length) errs.push(new RefusedError(this.refused, this.ahead, changed));
+    if (this.rejected.length) errs.push(new RejectedError(this.rejected, changed));
     if (errs.length <= 1) return errs[0];
     return new AggregateError(errs, errs.map((e) => e.message).join('\n'));
   }
@@ -248,6 +252,8 @@ export class Replica {
   readonly #identityOf?: (it: Item) => Uint8Array | string | undefined;
   /** During a sync: by collection and identity, this device's items the server can't hold yet. */
   #fresh?: Map<string, string>;
+  /** During a sync: the collections whose items this device changed for what it took. */
+  #changed = new Set<string>();
   #limits: Required<Limits>;
   readonly #clock = new Clock();
   #queue: Promise<unknown> = Promise.resolve();
@@ -404,6 +410,7 @@ export class Replica {
   async #cut(it: Item) {
     const { collection, before: cut } = cutoffOf(it);
     this.#clock.observe(cut);
+    this.#changed.add(collection);
     if (this.#keepDeleted) return;
     const gone = (await this.#local.entries(collection)).filter((e) => e.item.timestamp <= cut).map((e) => e.item.guid);
     await this.#local.remove(collection, gone);
@@ -614,13 +621,17 @@ export class Replica {
   }
 
   /**
-   * sync pulls what is new, then pushes what changed here. If the server's store id has changed
-   * since this device last synced, the server may have lost data, so the device pushes all it
-   * has. If the server refused some items, sync syncs the rest and throws a RefusedError; if it
-   * rejected items from the server, a RejectedError; when both, an AggregateError of the two.
+   * sync pulls what is new, then pushes what changed here, and returns the collections whose
+   * items it changed on this device for what it took from the server: the ones an app shows
+   * again. LibraryCollection among them means the passphrases may have changed. If the server's
+   * store id has changed since this device last synced, the server may have lost data, so the
+   * device pushes all it has. If the server refused some items, sync syncs the rest and throws a
+   * RefusedError; if it rejected items from the server, a RejectedError; when both, an
+   * AggregateError of the two. Both carry what changed too.
    */
-  sync(signal?: AbortSignal): Promise<void> {
+  sync(signal?: AbortSignal): Promise<Set<string>> {
     return this.#run(async () => {
+      this.#changed = new Set();
       for (let round = 0; round < maxRounds; round++) {
         const rp = new Report();
         await this.#findFresh();
@@ -628,14 +639,16 @@ export class Replica {
         const restart = await this.#push(rp, signal);
         await this.#saveClock();
         if (!again && !restart) {
-          const err = rp.error();
+          const changed = this.#changed;
+          const err = rp.error(changed);
           if (err) throw err;
-          return;
+          return changed;
         }
       }
       throw new Error(`sync: not settled after ${maxRounds} rounds`);
     }).finally(() => {
       this.#fresh = undefined;
+      this.#changed = new Set();
     });
   }
 
@@ -721,6 +734,12 @@ export class Replica {
     else ch.put.push(e);
   }
 
+  /** Stores an entry taken from the server, which changes what the app shows. */
+  #taken(ch: Changes, e: Entry) {
+    this.#changed.add(e.item.collection);
+    this.#keep(ch, e);
+  }
+
   async #apply(ch: Changes) {
     await this.#local.put(ch.put);
     for (const [collection, guids] of ch.gone) await this.#local.remove(collection, guids);
@@ -769,6 +788,7 @@ export class Replica {
   async #startOver() {
     const gone = new Changes();
     for (const e of await this.#local.entries('')) if (!e.pending) gone.remove(e.item);
+    for (const collection of gone.gone.keys()) this.#changed.add(collection);
     for (const [collection, guids] of gone.gone) await this.#local.remove(collection, guids);
     await this.#setCursor(0);
     await this.#local.setMeta('pulled', undefined);
@@ -801,7 +821,10 @@ export class Replica {
     }
     const e = await this.#local.get(remote.collection, remote.guid);
     if (locked) {
-      if (!e || (e.locked && e.item.timestamp <= remote.timestamp)) ch.put.push({ item: remote, locked: true });
+      if (!e || (e.locked && e.item.timestamp <= remote.timestamp)) {
+        this.#changed.add(remote.collection);
+        ch.put.push({ item: remote, locked: true });
+      }
       return;
     }
     const got = opened!;
@@ -817,7 +840,7 @@ export class Replica {
       }
     }
     if (!e || e.locked) {
-      this.#keep(ch, { item: got });
+      this.#taken(ch, { item: got });
       return;
     }
     if (e.sent && got.timestamp === e.sent) {
@@ -837,7 +860,7 @@ export class Replica {
     if (merge && neverMet(e, got) && e.item.datatype === got.datatype) {
       const m = merge(copyItem(e.item), copyItem(got));
       if (sameContent(e.item, got) || sameContent(m, got)) {
-        this.#keep(ch, { item: got });
+        this.#taken(ch, { item: got });
         return;
       }
       // A new edit, after the remote one and made from it.
@@ -851,11 +874,12 @@ export class Replica {
       else delete it.base;
       delete it.sequence;
       delete it.deletedAt;
+      this.#changed.add(it.collection);
       ch.put.push({ item: it, pending: true });
       return;
     }
     if (e.item.timestamp > got.timestamp) return; // this device's version is later, and is pushed
-    this.#keep(ch, { item: got });
+    this.#taken(ch, { item: got });
   }
 
   /**
@@ -915,6 +939,7 @@ export class Replica {
           }
           await this.#take(rs.current, rp, ch);
           ch.remove(mine);
+          this.#changed.add(mine.collection);
         } else if (rs.current) {
           // The server holds a later version: it wins, here too.
           await this.#take(rs.current, rp, ch);

@@ -58,16 +58,17 @@ await test('two devices create, join and see each other\'s items, sealed', async
     { guid: newGUID(), collection: 'todos', datatype: 'todo', public: { order: 'V' }, private: { text: 'milk' } },
     { guid: newGUID(), collection: 'todos', datatype: 'todo', private: { text: 'eggs' } },
   );
-  await a.sync();
-  await b.sync();
+  assert.deepEqual(await a.sync(), new Set([LibraryCollection])); // its own items change nothing it shows
+  assert.deepEqual(await b.sync(), new Set([LibraryCollection, 'todos']));
   assert.deepEqual(await texts(b, 'todos'), ['eggs', 'milk']);
+  assert.deepEqual(await b.sync(), new Set());
   assert.deepEqual((await b.get('todos', milk.guid)).public, { order: 'V' });
 
   await b.put({ ...(await b.get('todos', milk.guid)), private: { text: 'oat milk' } });
   const eggs = (await b.items('todos')).find((it) => it.private.text === 'eggs');
   await b.delete('todos', eggs.guid);
   await b.sync();
-  await a.sync();
+  assert.deepEqual(await a.sync(), new Set(['todos']));
   assert.deepEqual(await texts(a, 'todos'), ['oat milk']);
   assert.equal(await a.get('todos', eggs.guid), undefined); // removed once the server holds the delete
 
@@ -232,7 +233,7 @@ await test('items under another key are locked, forged ones rejected', async () 
   const forged = key.seal({ ...base, guid: newGUID(), private: { text: 'real' } });
   await raw.push([{ ...forged, timestamp: forged.timestamp + 1 }]);
   await raw.push([{ ...base, guid: newGUID(), private: { text: 'plain' } }]);
-  await assert.rejects(a.sync(), (e) => e instanceof RejectedError && e.items.length === 2);
+  await assert.rejects(a.sync(), (e) => e instanceof RejectedError && e.items.length === 2 && e.changed.has('todos')); // the locked one
   assert.deepEqual(await texts(a, 'todos'), []);
   assert.equal((await a.locked('todos')).length, 1);
 });
