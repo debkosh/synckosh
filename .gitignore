@@ -2,3 +2,7 @@ sync.db*
 server/synckosh-server
 node_modules/
 js/dist/
+kotlin/.gradle/
+kotlin/.kotlin/
+kotlin/**/build/
+kotlin/local.properties
