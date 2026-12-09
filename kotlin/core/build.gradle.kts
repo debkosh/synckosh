@@ -29,7 +29,7 @@ tasks.test {
 publishing {
     publications {
         register<MavenPublication>("release") {
-            groupId = "com.github.debkosh" // JitPack's convention: the repo is not in the group
+            groupId = "com.github.debkosh.synckosh" // JitPack puts a repo with several artifacts under its own group
             artifactId = "synckosh"
             version = synckoshVersion
             from(components["java"])

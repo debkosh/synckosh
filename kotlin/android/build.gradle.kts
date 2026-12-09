@@ -36,7 +36,7 @@ kotlin {
 }
 
 dependencies {
-    // Platform APIs only at runtime, and the core, published as com.github.debkosh:synckosh.
+    // Platform APIs only at runtime, and the core, published as com.github.debkosh.synckosh:synckosh.
     api(project(":core"))
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
@@ -45,7 +45,7 @@ dependencies {
 publishing {
     publications {
         register<MavenPublication>("release") {
-            groupId = "com.github.debkosh"
+            groupId = "com.github.debkosh.synckosh"
             artifactId = "synckosh-android"
             version = synckoshVersion
             afterEvaluate { from(components["release"]) }

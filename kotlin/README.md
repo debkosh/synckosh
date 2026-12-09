@@ -9,8 +9,8 @@ since Android ships none of them, and HTTP is `HttpURLConnection`.
 
 ```kotlin
 // settings.gradle.kts: repositories { maven("https://jitpack.io") }
-implementation("com.github.debkosh:synckosh:v0.4.0")          // plain JVM
-implementation("com.github.debkosh:synckosh-android:v0.4.0")  // SqliteLocal and KeystoreKey; brings the core
+implementation("com.github.debkosh.synckosh:synckosh:VERSION")          // plain JVM; VERSION is a tag or a commit
+implementation("com.github.debkosh.synckosh:synckosh-android:VERSION")  // SqliteLocal and KeystoreKey; brings the core
 ```
 
 ```kotlin
