@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "synckosh-kotlin"
 include(":core")
+include(":android")

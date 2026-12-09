@@ -99,3 +99,9 @@ internal fun fromWire(w: Json): Item {
         deletedAt = long(w, "deleted_at", false),
     )
 }
+
+/** The item as one line of JSON, as the wire carries it: for a Local to store, or an app to export. */
+public fun Item.toJson(): String = toWire(this).write()
+
+/** Reads an item written by toJson, or by any device or server as the wire carries it. */
+public fun itemFromJson(json: String): Item = fromWire(Json.parse(json))
