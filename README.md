@@ -14,9 +14,9 @@ merger. Devices work offline and pull everything after their cursor. The server 
 `http.Handler` you mount in your own service, behind your own sign-in. Storage is bbolt, or bring
 your own.
 
-**Status:** experimental, protocol version 1. The server is Go; devices can be Go or
-TypeScript, for browsers and Node ([js/](js)). The wire protocol is
-[SPEC.md](SPEC.md), with test vectors in [testdata/vectors.json](testdata/vectors.json).
+**Status:** experimental, protocol version 1. The server is Go; devices can be Go, TypeScript,
+for browsers and Node ([js/](js)), or Kotlin, for Android and the JVM ([kotlin/](kotlin)). The
+wire protocol is [SPEC.md](SPEC.md), with test vectors in [testdata/vectors.json](testdata/vectors.json).
 
 **What it is not:** no server-side queries, no real-time push, no partial sync, no sharing with
 revocation, and no changing the data key yet.
@@ -128,12 +128,14 @@ Items live in a **bucket** (one synced space, whatever the host makes it), group
 | `server` | the server as an `http.Handler`, over a `Store`; `Bearer` sign-in; `storetest` checks any `Store` |
 | `bolt` | a `server.Store` and a `client.Local` in bbolt files |
 | [`js/`](js) | the `synckosh` npm package: the device side in TypeScript, everything above but the server and bolt |
+| [`kotlin/`](kotlin) | the device side in Kotlin, from JitPack: `synckosh` for the JVM, and `synckosh-android` with an SQLite `Local` and the data key in the Android Keystore |
 
 ## Tests
 
 ```sh
 go test -race ./...
 cd js && npm ci && npm test
+cd kotlin && ./gradlew :core:test
 ```
 
 They sync devices through a real server and bbolt files. Among them: newest wins, and mergers join
@@ -143,8 +145,8 @@ server's file never holds a private part in the clear; a refill survives a crash
 pushes and pages stay within their bytes, whichever side has the smaller limits; deletes and
 delete-befores leave the devices and the server; a device away past the cleanup age starts over,
 but refills a wiped server; twenty pushes at once number in order on two servers sharing a store;
-and the test vectors. The TypeScript package passes the same vectors, and syncs TypeScript and
-Go devices through a real Go server.
+and the test vectors. The TypeScript and Kotlin clients pass the same vectors, and each syncs with Go
+devices through a real Go server.
 
 ## Not yet
 

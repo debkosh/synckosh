@@ -1,0 +1,7 @@
+# The Kotlin client lives in kotlin/; JitPack builds it from the tag or commit it was asked for
+# and serves com.github.debkosh:synckosh (the core, plain JVM) and
+# com.github.debkosh:synckosh-android (SqliteLocal and KeystoreKey).
+jdk:
+  - openjdk17
+install:
+  - cd kotlin && ./gradlew :core:publishToMavenLocal :android:publishToMavenLocal -PsynckoshVersion=$VERSION --no-daemon
