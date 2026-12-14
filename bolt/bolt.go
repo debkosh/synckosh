@@ -55,8 +55,8 @@ func u64(n uint64) []byte {
 
 // Store is a server.Store. For each sync bucket, "b/<bucket>" holds the store id, the last
 // sequence number, "seq" (sequence number to collection and guid, across collections) and, for
-// each collection, "c/<collection>" with "items" (guid to item) and "seq" (sequence number to
-// guid).
+// each collection, "c/<collection>" with "items" (guid to item), "seq" (sequence number to
+// guid) and "identity" (the identity and guid of each live item that has an identity).
 type Store struct{ db *bbolt.DB }
 
 func OpenStore(path string) (*Store, error) {
