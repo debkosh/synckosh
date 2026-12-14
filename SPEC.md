@@ -47,7 +47,7 @@ Three levels name where an item lives:
 |---|---|---|
 | `collection` | device | the kind of data: `bookmarks`, `logins`, `history`. The server learns of collections only from items. Lowercase letters, digits, `.`, `-`, `_`, up to 64, starting with a letter or digit; `_synckosh`, below, is the one other. |
 | `datatype` | device | what the item is, for the app: `folder`, `bookmark`, `todo`. Lowercase letters, digits, `.`, `-`, `_`, up to 64, starting with a letter or digit. |
-| `guid` | device | the item's name: any text that is the item's alone in the bucket, of letters, digits and `._:~-`, up to 128. The device names every item it writes, a new one included, and an edit keeps the guid. We suggest a UUIDv7 ([RFC 9562](https://www.rfc-editor.org/rfc/rfc9562)), which is unique and sorts by when it was made; `NewGUID` (`newGUID` in the npm package) makes one. |
+| `guid` | device | the item's name: any text that is the item's alone in the bucket, of letters, digits and `._:~-`, up to 128. The device names every item it writes, a new one included, and an edit keeps the guid. We suggest a UUIDv7 ([RFC 9562](https://www.rfc-editor.org/rfc/rfc9562)), which is unique and sorts by when it was made; `NewGUID` (`newGUID` in the npm package and the Kotlin client) makes one. |
 | `timestamp` | device | when the edit was made: the device's clock, in milliseconds. |
 | `deleted` | device | true for a deleted item. |
 | `public` | device | plain JSON, readable by the server and by a device that hasn't unlocked yet. |
