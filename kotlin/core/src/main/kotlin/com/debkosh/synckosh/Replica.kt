@@ -203,6 +203,9 @@ private class Changes {
 
 private fun what(collection: String, guid: String) = "$collection $guid"
 
+/** A delete of an item made here, to write. */
+private fun deleted(it: Item): Item = it.copy(deleted = true, sequence = 0, deletedAt = 0)
+
 /**
  * Replica is one device's copy of a bucket. Its calls block, so make them off the main thread;
  * they run one at a time, from any thread.
@@ -311,7 +314,7 @@ public class Replica private constructor(cfg: Config) {
         val e = local.get(collection, guid)
         if (e == null || e.item.deleted) return
         if (e.locked) throw LockedException(what(collection, guid))
-        write(listOf(e.item.copy(deleted = true, sequence = 0, deletedAt = 0)))
+        write(listOf(deleted(e.item)))
     }
 
     /**
@@ -424,7 +427,7 @@ public class Replica private constructor(cfg: Config) {
         val out = arrayListOf(key!!.sealedCopy(passphrase, label))
         for (it in old) {
             if (readCopy(it).backupCode) continue
-            out.add(it.copy(deleted = true, sequence = 0, deletedAt = 0))
+            out.add(deleted(it))
         }
         write(out)
     }
@@ -453,7 +456,7 @@ public class Replica private constructor(cfg: Config) {
      */
     public fun removePassphrase(guid: String): Unit = synchronized(lock) {
         val it = copies().find { it.guid == guid } ?: throw NoCopyException()
-        write(listOf(it.copy(deleted = true, sequence = 0, deletedAt = 0)))
+        write(listOf(deleted(it)))
     }
 
     /**
