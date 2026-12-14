@@ -1,5 +1,5 @@
-// Command device is a Go synckosh device for the js tests, to check the two implementations
-// against each other.
+// Command device is a Go synckosh device for the js and Kotlin tests, to check each of those
+// clients against the Go one.
 //
 //	device sync URL TOKEN PASS  joins the bucket with the passphrase, puts the items it reads
 //	                            ([{collection, datatype, public, private}]), syncs, and writes

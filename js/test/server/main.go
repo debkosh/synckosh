@@ -1,6 +1,6 @@
-// Command server is a synckosh server for the js tests: a bolt store in a temporary folder, one
-// bucket per bearer token, on a free local port that it prints as its first line. POST
-// /test/reset?bucket= changes a bucket's store id, as after a loss of its data.
+// Command server is a synckosh server for the js and Kotlin tests: a bolt store in a temporary
+// folder, one bucket per bearer token, on a free local port that it prints as its first line.
+// POST /test/reset?bucket= changes a bucket's store id, as after a loss of its data.
 package main
 
 import (
