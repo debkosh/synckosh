@@ -70,14 +70,27 @@ private val copiesFilter = Filter(listOf(LIBRARY_COLLECTION), listOf(SEALED_KEY_
 /** look tells what a bucket holds, without a key or a passphrase. */
 public fun look(c: Client): BucketState {
     if (c.pull(Filter(), 0).items.isEmpty()) return BucketState.NEW
+    return findSealedCopy(c, 0) { BucketState.KEYED } ?: BucketState.PLAIN
+}
+
+/**
+ * Pages through the bucket's live, valid sealed copies, pageBytes at a time, and returns what take
+ * returns for the first one it doesn't throw for, stopping there, or null if there is none.
+ */
+private fun <T : Any> findSealedCopy(c: Client, pageBytes: Int, take: (Item) -> T): T? {
     var after = 0L
     while (true) {
-        val p = c.pull(copiesFilter, after)
+        val p = c.pull(copiesFilter, after, pageBytes)
         for (it in p.items) {
             if (it.deleted) continue
-            if (runCatching { valid(it) }.isSuccess) return BucketState.KEYED
+            try {
+                valid(it)
+                return take(it)
+            } catch (e: Exception) {
+                // not this one
+            }
         }
-        if (!p.more) return BucketState.PLAIN
+        if (!p.more) return null
         after = p.next
     }
 }
@@ -572,24 +585,7 @@ public class Replica private constructor(cfg: Config) {
     }
 
     /** Whether the bucket holds a live sealed copy of this device's key: one that opens under it. */
-    private fun keyHeld(c: Client): Boolean {
-        var after = 0L
-        while (true) {
-            val p = c.pull(copiesFilter, after, limits.pageBytes)
-            for (it in p.items) {
-                if (it.deleted) continue
-                try {
-                    valid(it)
-                    key!!.open(it)
-                    return true
-                } catch (e: Exception) {
-                    // not a copy of this device's key
-                }
-            }
-            if (!p.more) return false
-            after = p.next
-        }
-    }
+    private fun keyHeld(c: Client): Boolean = findSealedCopy(c, limits.pageBytes) { key!!.open(it) } != null
 
     /** Marks every entry this device can open pending, to push it all back, and reads from the start. */
     private fun refill() {
@@ -854,23 +850,8 @@ private fun sameContent(a: Item, b: Item): Boolean =
  * whose own seal checks out under the key it holds. It throws PassphraseException if none opens.
  * It runs Argon2id over 64 MiB for each copy it tries, so call it off the main thread.
  */
-public fun join(c: Client, passphrase: String): DataKey {
-    var after = 0L
-    while (true) {
-        val p = c.pull(copiesFilter, after)
-        for (it in p.items) {
-            if (it.deleted || it.datatype != SEALED_KEY_DATATYPE) continue
-            try {
-                valid(it)
-                return openSealedCopy(it, passphrase)
-            } catch (e: Exception) {
-                // not this one
-            }
-        }
-        if (!p.more) throw PassphraseException()
-        after = p.next
-    }
-}
+public fun join(c: Client, passphrase: String): DataKey =
+    findSealedCopy(c, 0) { openSealedCopy(it, passphrase) } ?: throw PassphraseException()
 
 /**
  * create makes the data key of a new bucket and pushes its first sealed copy, under passphrase,
