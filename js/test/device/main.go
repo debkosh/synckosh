@@ -2,8 +2,8 @@
 // clients against the Go one.
 //
 //	device sync URL TOKEN PASS  joins the bucket with the passphrase, puts the items it reads
-//	                            ([{collection, datatype, public, private}]), syncs, and writes
-//	                            the live items of their collection
+//	                            ([{guid, collection, datatype, public, private}]), syncs, and
+//	                            writes the live items of their collection
 package main
 
 import (
