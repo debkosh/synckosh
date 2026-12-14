@@ -249,6 +249,14 @@ class Changes {
 
 const what = (collection: string, guid: string) => `${collection} ${guid}`;
 
+/** Makes the replica's own copy of an item a delete made here, to write. */
+function deleted(it: Item): Item {
+  it.deleted = true;
+  delete it.sequence;
+  delete it.deletedAt;
+  return it;
+}
+
 /** Replica is one device's copy of a bucket. Its methods run one at a time, in the order called. */
 export class Replica {
   readonly #c: Client;
@@ -379,11 +387,7 @@ export class Replica {
       const e = await this.#local.get(collection, guid);
       if (!e || e.item.deleted) return;
       if (e.locked) throw new LockedError(what(collection, guid));
-      const it = e.item;
-      it.deleted = true;
-      delete it.sequence;
-      delete it.deletedAt;
-      await this.#write([it]);
+      await this.#write([deleted(e.item)]);
     });
   }
 
@@ -514,10 +518,7 @@ export class Replica {
       const out = [await this.#key!.sealedCopy(passphrase, label)];
       for (const it of old) {
         if (readCopy(it).backupCode) continue;
-        it.deleted = true;
-        delete it.sequence;
-        delete it.deletedAt;
-        out.push(it);
+        out.push(deleted(it));
       }
       await this.#write(out);
     });
@@ -548,10 +549,7 @@ export class Replica {
     return this.#run(async () => {
       const it = (await this.#copies()).find((c) => c.guid === guid);
       if (!it) throw new NoCopyError();
-      it.deleted = true;
-      delete it.sequence;
-      delete it.deletedAt;
-      await this.#write([it]);
+      await this.#write([deleted(it)]);
     });
   }
 
