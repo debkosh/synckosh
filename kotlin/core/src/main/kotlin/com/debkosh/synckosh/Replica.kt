@@ -192,7 +192,7 @@ private fun what(collection: String, guid: String) = "$collection $guid"
 
 /**
  * Replica is one device's copy of a bucket. Its calls block, so make them off the main thread;
- * they run one at a time, in the order called, from any thread.
+ * they run one at a time, from any thread.
  */
 public class Replica private constructor(cfg: Config) {
     private val c = cfg.client
