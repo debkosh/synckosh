@@ -55,5 +55,5 @@ On the JVM, `MemoryLocal` keeps the device's copy in memory; for one that lasts,
 ./gradlew :android:connectedAndroidTest -Pandroid.testInstrumentationRunnerArguments.url=http://10.0.2.2:PORT
 ```
 
-The Android tests run on a device or emulator; with `url`, the address of `go run ./js/test/server`
+The Android tests run on a device or emulator; with `url`, the address of `go run ../js/test/server`
 as the device reaches it, they sync through it too.
