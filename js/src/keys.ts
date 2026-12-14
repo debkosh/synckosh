@@ -169,7 +169,7 @@ export class DataKey {
    * seal returns the item with its private part sealed, an empty one included, bound to every
    * other field the device wrote, so the server can't alter, forge or move it unnoticed. With
    * pub, the box also holds a copy of the public part, and a device that opens it uses that
-   * copy. The library's own items, whose datatypes start with "_", are always sealed with their
+   * copy. The library's own items, those of LibraryCollection, are always sealed with their
    * public part.
    */
   seal(it: Item, pub = false): Item {
