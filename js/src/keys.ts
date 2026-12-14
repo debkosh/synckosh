@@ -32,8 +32,8 @@ export class NotSealedError extends Error {
 const keySize = 32;
 const nonceSize = 24;
 
-/** @internal Seals plain under key with a random nonce: base64 of the nonce and the ciphertext. */
-export function seal(key: Uint8Array, plain: Uint8Array, ad: Uint8Array): string {
+/** Seals plain under key with a random nonce: base64 of the nonce and the ciphertext. */
+function seal(key: Uint8Array, plain: Uint8Array, ad: Uint8Array): string {
   return sealWith(key, random(nonceSize), plain, ad);
 }
 
@@ -46,8 +46,8 @@ export function sealWith(key: Uint8Array, nonce: Uint8Array, plain: Uint8Array, 
   return base64(out);
 }
 
-/** @internal Opens what seal made; throws if it doesn't open. */
-export function open(key: Uint8Array, sealed: string, ad: Uint8Array): Uint8Array {
+/** Opens what seal made; throws if it doesn't open. */
+function open(key: Uint8Array, sealed: string, ad: Uint8Array): Uint8Array {
   const b = unbase64(sealed);
   if (b.length < nonceSize) throw new Error('sealed data too short');
   return xchacha20poly1305(key, b.subarray(0, nonceSize), ad).decrypt(b.subarray(nonceSize));
