@@ -87,17 +87,25 @@ export type BucketState =
 /** look tells what a bucket holds, without a key or a passphrase. */
 export async function look(c: Client, signal?: AbortSignal): Promise<BucketState> {
   if ((await c.pull({}, 0, 0, signal)).items.length === 0) return 'new';
+  return (await findSealedCopy(c, 0, () => true, signal)) ? 'keyed' : 'plain';
+}
+
+/**
+ * Pages through the bucket's live, valid sealed copies, pageBytes at a time, and returns what take
+ * returns for the first one it doesn't throw for, stopping there, or undefined if there is none.
+ */
+async function findSealedCopy<T>(c: Client, pageBytes: number, take: (it: Item) => T | Promise<T>, signal?: AbortSignal): Promise<T | undefined> {
   let after = 0;
   for (;;) {
-    const p = await c.pull({ collections: [LibraryCollection], datatypes: [SealedKeyDatatype] }, after, 0, signal);
+    const p = await c.pull({ collections: [LibraryCollection], datatypes: [SealedKeyDatatype] }, after, pageBytes, signal);
     for (const it of p.items) {
       if (it.deleted) continue;
       try {
         valid(it);
-        return 'keyed';
+        return await take(it);
       } catch {}
     }
-    if (!p.more) return 'plain';
+    if (!p.more) return undefined;
     after = p.next;
   }
 }
@@ -687,21 +695,7 @@ export class Replica {
 
   /** Whether the bucket holds a live sealed copy of this device's key: one that opens under it. */
   async #keyHeld(signal?: AbortSignal): Promise<boolean> {
-    let after = 0;
-    for (;;) {
-      const p = await this.#c.pull({ collections: [LibraryCollection], datatypes: [SealedKeyDatatype] }, after,
-        this.#limits.pageBytes, signal);
-      for (const it of p.items) {
-        if (it.deleted) continue;
-        try {
-          valid(it);
-          this.#key!.open(it);
-          return true;
-        } catch {}
-      }
-      if (!p.more) return false;
-      after = p.next;
-    }
+    return (await findSealedCopy(this.#c, this.#limits.pageBytes, (it) => this.#key!.open(it), signal)) !== undefined;
   }
 
   /** Marks every entry this device can open pending, to push it all back, and reads from the start. */
@@ -1001,19 +995,9 @@ function sameContent(a: Pick<Item, 'deleted' | 'public' | 'private'>, b: Pick<It
  * whose own seal checks out under the key it holds. It throws PassphraseError if none opens.
  */
 export async function join(c: Client, passphrase: string, signal?: AbortSignal): Promise<DataKey> {
-  let after = 0;
-  for (;;) {
-    const p = await c.pull({ collections: [LibraryCollection], datatypes: [SealedKeyDatatype] }, after, 0, signal);
-    for (const it of p.items) {
-      if (it.deleted || it.datatype !== SealedKeyDatatype) continue;
-      try {
-        valid(it);
-        return await openSealedCopy(it, passphrase);
-      } catch {}
-    }
-    if (!p.more) throw new PassphraseError();
-    after = p.next;
-  }
+  const key = await findSealedCopy(c, 0, (it) => openSealedCopy(it, passphrase), signal);
+  if (!key) throw new PassphraseError();
+  return key;
 }
 
 /**
