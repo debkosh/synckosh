@@ -2,6 +2,8 @@ package com.debkosh.synckosh
 
 import com.debkosh.synckosh.crypto.Argon2id
 import com.debkosh.synckosh.crypto.XChaCha20Poly1305
+import com.debkosh.synckosh.crypto.XChaCha20Poly1305.KEY_SIZE
+import com.debkosh.synckosh.crypto.XChaCha20Poly1305.NONCE_SIZE
 import java.security.MessageDigest
 
 /** SynckoshException is the library's own failures; the ones a device acts on have their own subclasses. */
@@ -16,9 +18,6 @@ public class UnknownKeyException(what: String, public val keyId: String) :
 
 /** NotSealedException: the item is not sealed. */
 public class NotSealedException(what: String) : SynckoshException("$what: not sealed")
-
-private const val KEY_SIZE = 32
-private const val NONCE_SIZE = 24
 
 /** Seals plain under key with a random nonce: base64 of the nonce and the ciphertext. */
 internal fun seal(key: ByteArray, plain: ByteArray, ad: ByteArray): String = sealWith(key, randomBytes(NONCE_SIZE), plain, ad)
