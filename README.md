@@ -39,7 +39,17 @@ passphrase protects the data only as well as it was chosen; backup codes are ran
 Without a key, everything is plain and the server is trusted. The details are in
 [SPEC.md](SPEC.md#what-sealing-protects).
 
-### A server
+### A server to run as it is
+
+```sh
+go install github.com/debkosh/synckosh/cmd/synckosh@latest
+synckosh user add asha
+synckosh serve
+```
+
+It has sign-in, a page to make buckets, and its own database. See [docs/hosting.md](docs/hosting.md).
+
+### A server in your own service
 
 ```go
 store, _ := bolt.OpenStore("server.db")

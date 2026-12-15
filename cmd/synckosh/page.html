@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>synckosh</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/page.css">
+<script src="/page.js" defer></script>
+<header>
+  <a class="home" href="/"><img src="/icon.svg" alt="">synckosh</a>
+  {{if .User.ID}}<form method="post" action="/auth/logout"><span class="email">{{or .User.Email .User.DisplayName .User.Username}}</span><button class="link">Sign out</button></form>{{end}}
+</header>
+<main>
+{{if .Problem}}<p class="problem" role="alert">{{.Problem}}</p>{{end}}
+{{if not .User.ID}}
+<h1>Keep your apps in step on every device, through a server that can't read them.</h1>
+<p class="lede">Make a bucket here and paste its address into the app on each device. What you sync is encrypted on your device before it leaves.</p>
+<p><a class="btn main" href="/auth/login">Sign in</a></p>
+<p class="dim">Works with Project B, dlauncher, Naksha and any app built on synckosh.</p>
+<h2>You don't have to trust this server</h2>
+<div class="two">
+  <section><h3>What it can't do</h3><ul>
+    <li>Read what you encrypt. Only your devices hold the key.</li>
+    <li>Forge or change your items without your devices noticing.</li></ul></section>
+  <section><h3>What it still sees</h3><ul>
+    <li>What kinds of things you sync, how many, their sizes, and when.</li>
+    <li>The names of the keys that open your bucket.</li>
+    <li>It can hold items back or stop answering.</li>
+    <li>It can guess at your passphrase, so choose a long one.</li></ul></section>
+</div>
+<p class="dim"><a href="https://github.com/debkosh/synckosh/blob/main/SPEC.md#what-sealing-protects">How the encryption works</a>. It's open source, and you can <a href="https://github.com/debkosh/synckosh/blob/main/docs/hosting.md">run your own</a>.</p>
+{{else}}
+<div class="head"><h1>Your buckets</h1></div>
+<p class="dim">One bucket for each app, or set of devices, that shares data.</p>
+<form class="new" method="post" action="/buckets">
+  <input name="name" maxlength="64" placeholder="Name, like Browser" aria-label="Name of the new bucket" required>
+  <button class="btn main">New bucket</button>
+</form>
+{{range .Buckets}}
+<article{{if .Fresh}} class="fresh"{{end}}>
+  <div class="row"><h2>{{.Name}}</h2><span class="dim">{{if .Newest}}last change {{ago .Newest}}{{else}}nothing synced yet{{end}}</span></div>
+  {{if .Fresh}}<p>Paste this address into the app's sync settings on each device. The first device sets a passphrase and the others join with it. Keep the address like a password.</p>{{end}}
+  {{if .Address}}
+  <div class="addr"><code data-secret="{{.Address}}"{{if .Fresh}} data-open{{end}}>{{.Server}}/••••••••••••</code><button type="button" class="btn" data-show>Show</button><button type="button" class="btn" data-copy="{{.Address}}">Copy</button></div>
+  {{else}}<p class="dim">This bucket's address was never kept. It still works on devices that have it. A new address replaces it.</p>{{end}}
+  {{if or .Collections .Keys}}<p class="stats">{{range .Collections}}<span><b>{{.Items}}</b> {{.Name}}</span>{{end}}<span><b>{{size .Bytes}}</b> stored</span></p>{{end}}
+  <details><summary>More</summary>
+    {{if .Address}}
+    <p>Some apps ask for the server and token apart:</p>
+    <div class="addr"><code>{{.Server}}</code><button type="button" class="btn" data-copy="{{.Server}}">Copy</button></div>
+    <div class="addr"><code data-secret="{{.Token}}">••••••••••••</code><button type="button" class="btn" data-show>Show</button><button type="button" class="btn" data-copy="{{.Token}}">Copy</button></div>
+    <p><a href="{{.ProjectB}}">Open in Project B</a></p>
+    {{end}}
+    {{if .Keys}}<p>Keys that open this bucket:</p><ul>{{range .Keys}}<li>{{or .Label "No label"}} <span class="dim">{{if .BackupCode}}backup code{{else}}passphrase{{end}}{{if not .Created.IsZero}}, added {{day .Created}}{{end}} · {{short .ID}}</span></li>{{end}}</ul>{{end}}
+    <div class="acts">
+      <form method="post" action="/buckets/{{.ID}}/export"><button class="btn">Download a copy</button></form>
+      <form method="post" action="/buckets/{{.ID}}/token" data-ask="Give {{.Name}} a new address? The old one stops working at once, on every device."><button class="btn">New address</button></form>
+      <form method="post" action="/buckets/{{.ID}}/reset" data-ask="Empty {{.Name}} here? Your devices keep their copies, and each one sets sync up again."><button class="btn">Empty</button></form>
+      <form method="post" action="/buckets/{{.ID}}/delete" data-ask="Delete {{.Name}} and everything synced to it? Its address stops working."><button class="btn bad">Delete</button></form>
+    </div>
+  </details>
+</article>
+{{else}}<p class="empty">No buckets yet. Make one, then paste its address into your app.</p>{{end}}
+{{end}}
+</main>
