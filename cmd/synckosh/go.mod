@@ -3,7 +3,7 @@ module github.com/debkosh/synckosh/cmd/synckosh
 go 1.26.0
 
 require (
-	github.com/debkosh/signin v0.1.0
+	github.com/debkosh/signin v0.2.0
 	github.com/debkosh/synckosh v0.3.1
 	modernc.org/sqlite v1.64.0
 )
